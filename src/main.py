@@ -29,7 +29,6 @@ class GAApp:
 
         rows = [
             ("Liczebność populacji:", ttk.Entry(params, textvariable=self.pop_size)),
-            ("P. krzyżowania:", ttk.Entry(params, textvariable=self.p_cross)),
             ("P. mutacji:", ttk.Entry(params, textvariable=self.p_mut)),
             ("Liczba iteracji:", ttk.Entry(params, textvariable=self.gen_count)),
             ("Ziarno:", ttk.Entry(params, textvariable=self.seed)),
@@ -93,7 +92,12 @@ class GAApp:
                 generations.population,
                 key=lambda candidate: candidate.get_fitness(),
             )
-            self.show_result(shortest)
+            average = sum(
+                candidate.get_route_length()
+                for candidate in generations.population
+            ) / len(generations.population)
+
+            self.show_result(shortest, longest, average)
             self.draw_history(history)
             self.draw_route(self.ax_shortest, shortest, "Najkrótsza trasa", "green")
             self.draw_route(self.ax_longest, longest, "Najdłuższa trasa", "red")
@@ -102,13 +106,20 @@ class GAApp:
         except (TypeError, ValueError) as error:
             messagebox.showerror("Błąd parametrów", str(error))
 
-    def show_result(self, candidate):
+    def show_result(self, shortest, longest, average):
         self.result.configure(state="normal")
         self.result.delete("1.0", tk.END)
-        self.result.insert(tk.END, f"Miasta: {len(candidate.representation)}\n")
         self.result.insert(
             tk.END,
-            f"Długość najkrótszej trasy: {candidate.get_route_length():.2f}\n",
+            f"Długość najkrótszej trasy: {shortest.get_route_length():.2f}\n",
+        )
+        self.result.insert(
+            tk.END,
+            f"Długość najdłuższej trasy: {longest.get_route_length():.2f}\n",
+        )
+        self.result.insert(
+            tk.END,
+            f"Średnia długość trasy: {average:.2f}\n",
         )
         self.result.configure(state="disabled")
 
@@ -118,8 +129,8 @@ class GAApp:
         self.ax_history.plot(generations, history["min"], label="minimum", color="green")
         self.ax_history.plot(generations, history["avg"], label="średnia", color="blue")
         self.ax_history.plot(generations, history["max"], label="maksimum", color="red")
-        self.ax_history.set_title("Długość tras w kolejnych pokoleniach")
-        self.ax_history.set_xlabel("Pokolenie")
+        self.ax_history.set_title("Długość tras w kolejnych iteracjach")
+        self.ax_history.set_xlabel("Iteracja")
         self.ax_history.set_ylabel("Długość trasy")
         self.ax_history.legend()
         self.ax_history.grid(True, alpha=0.3)
